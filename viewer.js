@@ -231,13 +231,13 @@ function fitDisplayUnit(pos, finish) {
   }
 }
 
-// Option 3: keep the wardrobe joint at Y=1100. Start at Y=22 to clear the
+// Option 2: keep the wardrobe joint at Y=1100. Start at Y=22 to clear the
 // vertical lip (Y <= 21.05). The horizontal flange begins at Z=2260.
 // Translate the drawer split by half the reduction to keep equal fronts.
-function fitThirdOption(pos) {
+function fitSecondOption(pos) {
   for (let j = 0; j < pos.length; j += 3) {
     const y = pos[j + 1], z = pos[j + 2];
-    // Keep all front faces on the same X planes as option 2.
+    // Keep all front faces on the original X planes.
     // Lift the complete canopy and its underside trim. The uprights
     // share the contact elevation, so only their top vertices move.
     if ((y <= 1100 && z >= 2190) || z === 2250) pos[j + 2] += 10;
@@ -290,7 +290,7 @@ async function init() {
       if (cabinet) {
         if (h === 'c8a98b') openRearReveal(pos);
         fitDisplayUnit(pos, h);
-        if (panels[i].dataset.option === '3') fitThirdOption(pos);
+        if (panels[i].dataset.option === '2') fitSecondOption(pos);
       }
       let g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -334,7 +334,7 @@ async function init() {
       }
     }
     // Close the exposed end between the extended back and the adjoining wardrobe.
-    const endHeight = panels[i].dataset.option === '3' ? 1315 : 1305;
+    const endHeight = panels[i].dataset.option === '2' ? 1315 : 1305;
     const end = new THREE.Mesh(
       new THREE.BoxGeometry(113.04, 20, endHeight),
       new THREE.MeshLambertMaterial({color: 0xc8a98b}),
@@ -383,7 +383,7 @@ async function init() {
   }
   localReady = true;
   document.querySelectorAll('nav .local').forEach((el) => (el.disabled = false));
-  say('●  1안 · 3안 비교');
+  say('●  1안 · 2안 비교');
 }
 document.querySelectorAll('nav .local').forEach((el) => (el.disabled = true));
 init().catch((e) => {
