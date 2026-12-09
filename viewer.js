@@ -177,11 +177,10 @@ function fitDisplayUnit(pos, finish) {
   for (let j = 0; j < pos.length; j += 3) {
     const x = pos[j], y = pos[j + 1], z = pos[j + 2];
     if (y > 1100) continue;
-    // Recess the 15 mm top strip on both exposed sides, like the door head.
+    // Recess the door face only. The side stays flush at Y = 0.
     if (finish === 'c8a98b' && (z === 2235 || z === 2250) &&
         (y === 0 || y === 1100) && (x === 0 || x === -600)) {
       pos[j] = x === 0 ? -20 : wall;
-      if (y === 0) pos[j + 1] += 20;
       continue;
     }
     // Extend the stone counter and perimeter of the wood canopy.
@@ -203,8 +202,37 @@ function offsetDoorFront(pos) {
     // Move doors, pulls, hinges, counter edge and top rail together.
     // Only long boards spanning the gap to the fixed back are shortened.
     if (x >= -90) pos[j] = x - 21;
-    if (z >= 2190) pos[j + 2] = z + 10;
+    if (z === 2250) pos[j + 2] = 2260;
   }
+}
+
+// The projecting molding crosses the side of the unit. Cut its footprint
+// out of the hidden 10 mm extension, retaining the full visible 15 mm fascia.
+function notchTopStrip(pos) {
+  const out = [];
+  let removed = 0;
+  for (let i = 0; i < pos.length; i += 9) {
+    const tri = pos.subarray(i, i + 9);
+    const strip = [0, 3, 6].every((j) =>
+      (tri[j] === -41 || Math.abs(tri[j] + 716.04) < 0.001) &&
+      (tri[j + 1] === 0 || tri[j + 1] === 1100) &&
+      (tri[j + 2] === 2235 || tri[j + 2] === 2260));
+    if (strip) removed++;
+    else out.push(...tri);
+  }
+  if (removed !== 12) throw Error('상부 메지 형상 확인 필요');
+  const profile = [[0,2235],[1100,2235],[1100,2260],[21.1,2260],[21.1,2250],[0,2250]];
+  const points = [-716.04,-41].flatMap(x=>profile.map(([y,z])=>[x,y,z]));
+  const face = (a,b,c) => out.push(...points[a],...points[b],...points[c]);
+  for (const [a,b,c] of [[0,1,4],[0,4,5],[1,2,4],[2,3,4]]) {
+    face(c,b,a);
+    face(a+6,b+6,c+6);
+  }
+  for (let i=0; i<6; i++) {
+    const j=(i+1)%6;
+    face(i,j,j+6); face(i,j+6,i+6);
+  }
+  return new Float32Array(out);
 }
 
 async function init() {
@@ -250,7 +278,10 @@ async function init() {
       );
       if (cabinet) {
         fitDisplayUnit(pos, h);
-        if (i === 2) offsetDoorFront(pos);
+        if (i === 2) {
+          offsetDoorFront(pos);
+          if (h === 'c8a98b') pos = notchTopStrip(pos);
+        }
       }
       let g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -295,10 +326,10 @@ async function init() {
     }
     // Close the exposed end between the extended back and the adjoining wardrobe.
     const end = new THREE.Mesh(
-      new THREE.BoxGeometry(113.04, 20, i === 2 ? 1315 : 1305),
+      new THREE.BoxGeometry(113.04, 20, 1305),
       new THREE.MeshLambertMaterial({color: 0xc8a98b}),
     );
-    end.position.set(-646.52, 1090, i === 2 ? 1557.5 : 1552.5);
+    end.position.set(-646.52, 1090, 1552.5);
     end.geometry.computeBoundingBox();
     end.name = 'f';
     end.userData.cabinet = true;

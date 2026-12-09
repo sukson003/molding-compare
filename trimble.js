@@ -37,19 +37,20 @@ async function both(n) {
   await Promise.all(apis.map((a) => a.viewer.setCamera(cam, { animationTime: 0 })));
   await sleep(1500);
   let cs = await Promise.all(apis.map((a) => a.viewer.getCamera()));
-  if (delta(cs[0], cs[1]) > 0.002 || Math.abs(cs[0].position.z - cam.position.z) > 0.02) {
+  if (cs.some((c) => delta(cs[0], c) > 0.002) || Math.abs(cs[0].position.z - cam.position.z) > 0.02) {
     await Promise.all(apis.map((a) => a.viewer.setCamera(cam, { animationTime: 1 })));
     await sleep(1800);
     cs = await Promise.all(apis.map((a) => a.viewer.getCamera()));
   }
-  if (delta(cs[0], cs[1]) > 0.002) throw Error('camera mismatch');
+  if (cs.some((c) => delta(cs[0], c) > 0.002)) throw Error('camera mismatch');
   ready = true;
 }
 const shareLinks = [
-  'https://app31.connect.trimble.com/tc/api/2.0/s/Zzo9Ou-85m6uakf83Bqze7dj6DBviOBGQG_cdOVYjaH-L_BLfSw8D2BSvjSHRn7-',
-  'https://app31.connect.trimble.com/tc/api/2.0/s/6x0_j8McazbPQPOGh6lBj3m1jOPgwLAnIdY3s051WZYq_JMi85G4mXqz1GPB7GrB',
+  "https://app31.connect.trimble.com/tc/api/2.0/s/gCJOegGI8tRtfFXQXXybNKgsMQEAgfAyopWik5ttvY6h5__OnaBNB4L1MH9aPh5M",
+  "https://app31.connect.trimble.com/tc/api/2.0/s/8wRGHgGrTFh2jbWclwzIVpTHB3_vWA6m6UBvTKa60L72Umfy2c0J-D9sAAKUctan",
+  "https://app31.connect.trimble.com/tc/api/2.0/s/hJM1ufZGh_jo2u_sMAAoZp8npUxD67n2IPE3mPnAl4zjeybUH53SaG_EwmcFM8DO"
 ];
-const ids = ['HsXCIv_I0tA', 'VzpXSWa4CAw'];
+const ids = ['HsXCIv_I0tA', 'VzpXSWa4CAw', 'MshA71qUfnc'];
 const frames = [],
   apis = [];
 let seq = 0,
@@ -78,13 +79,15 @@ async function send(i, cam) {
     while (waiting && sync && ready) {
       const [src, c] = waiting;
       waiting = null;
-      await apis[1 - src].viewer.setCamera(camOnly(c), { animationTime: 1 });
+      await Promise.all(apis.map((api, index) => {
+        if (index !== src) return api.viewer.setCamera(camOnly(c), { animationTime: 1 });
+      }));
     }
   } catch (e) {
     say('시점 연결 중단');
     ready = false;
     fail(
-      'Trimble에서 카메라를 제어할 수 없습니다. V2 비교로 돌아가면 두 화면을 함께 조작할 수 있습니다.',
+      'Trimble에서 카메라를 제어할 수 없습니다. 웹 비교로 돌아가면 모든 화면을 함께 조작할 수 있습니다.',
     );
   } finally {
     busy = false;
@@ -98,7 +101,12 @@ async function connectTC() {
   active = Math.min(active, shareLinks.length - 1);
   remote = true;
   document.body.classList.add('remote');
-  $('#tc').textContent = 'V2 비교로 돌아가기';
+  if (shareLinks.length === 3) {
+    panels[2].classList.remove('local');
+    document.body.classList.add('three-remote');
+    $('.remote-note').textContent = 'Trimble 원본 1안 · 2안 · 3안';
+  }
+  $('#tc').textContent = '웹 비교로 돌아가기';
   say('Trimble 연결 중');
   $('#sync').disabled = true;
   $('#sync span').textContent = '동기화 확인 중';
@@ -173,7 +181,7 @@ async function connectTC() {
       }
       throw Error('no model');
     };
-    const cams = await Promise.all([get(0), get(1)]);
+    await Promise.all(frames.map((_, i) => get(i)));
     say('전실 시점 정렬 중');
     await sleep(4800);
     await both(0);
@@ -192,11 +200,11 @@ async function connectTC() {
       checking = true;
       try {
         const cs = await Promise.all(apis.map((a) => a.viewer.getCamera()));
-        if (ready && sync && !busy && change(cs[0], cs[1])) {
+        if (ready && sync && !busy && cs.some((c) => change(cs[0], c))) {
           const moves = cs.map((c, i) => change(c, last[i]));
           const hover = frames.findIndex((f) => f.matches(':hover'));
           if (hover >= 0) active = hover;
-          else if (moves[0] !== moves[1]) active = moves[0] ? 0 : 1;
+          else if (moves.filter(Boolean).length === 1) active = moves.indexOf(true);
           await send(active, cs[active]);
         }
         last = cs;
@@ -217,7 +225,7 @@ async function connectTC() {
     $('#sync span').textContent = '동기화 미연결';
     $('#sync').classList.remove('on');
     fail(
-      '공유 뷰어에서 카메라 연결을 확인하지 못했습니다. 상단의 V2 비교로 돌아가기를 누르면 두 모델을 같은 시점에서 비교할 수 있습니다. 각 화면의 Trimble 원본 링크로도 열 수 있습니다.',
+      '공유 뷰어에서 카메라 연결을 확인하지 못했습니다. 상단의 웹 비교로 돌아가기를 누르면 모든 모델을 같은 시점에서 비교할 수 있습니다. 각 화면의 Trimble 원본 링크로도 열 수 있습니다.',
     );
   }
 }

@@ -339,9 +339,9 @@ header h1:before {
 
 .remote-note { display:none }
 .remote .remote-note { display:inline }
-.remote main { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.remote:not(.three-remote) main { grid-template-columns:repeat(2,minmax(0,1fr)) }
 @media (orientation:portrait) {
-  .remote main { grid-template-columns:1fr; grid-template-rows:repeat(2,minmax(0,1fr)) }
+  .remote:not(.three-remote) main { grid-template-columns:1fr; grid-template-rows:repeat(2,minmax(0,1fr)) }
 }
 @media (max-width:1100px) {
   .tag { padding:6px 9px; top:8px; left:8px; gap:6px }
