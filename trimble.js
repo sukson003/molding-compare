@@ -74,7 +74,7 @@ async function both(n) {
 }
 const shareLinks = [
   "https://app31.connect.trimble.com/tc/api/2.0/s/gCJOegGI8tRtfFXQXXybNKgsMQEAgfAyopWik5ttvY6h5__OnaBNB4L1MH9aPh5M",
-  "https://web.connect.trimble.com/projects/-1NpPaHttlo/viewer/3d/?projectId=-1NpPaHttlo&modelId=UKWWU-ADy_I"
+  "https://app31.connect.trimble.com/tc/api/2.0/s/nIL5vxJqtjBthJsLznAxgqt2E1fTe7vcxXRvSEihIwh-1jHz2vnLoFiYNzVhpzUs"
 ];
 const ids = ['HsXCIv_I0tA', 'UKWWU-ADy_I'];
 const frames = [],
@@ -164,18 +164,13 @@ async function connectTC() {
     await Promise.all(
       frames.map(async (f, i) => {
         const loaded = new Promise((resolve) => (f.onload = resolve));
-        const link = new URL(shareLinks[i]);
-        if (link.hostname === 'web.connect.trimble.com') {
-          f.src = link.href;
-        } else {
-          const viewer = new URL('https://web.connect.trimble.com/projects/-1NpPaHttlo/viewer/3d/');
-          viewer.search = new URLSearchParams({
-            modelId: ids[i],
-            origin: link.hostname,
-            stoken: link.pathname.split('/').pop(),
-          });
-          f.src = viewer.href;
-        }
+        const u = new URL('https://web.connect.trimble.com/projects/-1NpPaHttlo/viewer/3d/');
+        u.search = new URLSearchParams({
+          modelId: ids[i],
+          origin: 'app31.connect.trimble.com',
+          stoken: shareLinks[i].split('/').pop(),
+        });
+        f.src = u;
         await limit(loaded, 110000);
         apis[i] = await TrimbleConnectWorkspace.connect(
           f,
@@ -200,7 +195,7 @@ async function connectTC() {
       for (let n = 0; n < 80; n++) {
         try {
           let m = await limit(apis[i].viewer.getModels(), 4000);
-          if (m.some((x) => x.id === ids[i]))
+          if (m.length === 1 || m.some((x) => x.id === ids[i]))
             return await apis[i].viewer.getCamera();
         } catch {}
         await new Promise((r) => setTimeout(r, 1000));
@@ -251,7 +246,7 @@ async function connectTC() {
     $('#sync span').textContent = '동기화 미연결';
     $('#sync').classList.remove('on');
     fail(
-      'Trimble 연결을 확인하지 못했습니다. 2안은 프로젝트 계정으로 Trimble에 로그인한 후 다시 열어 주세요. 상단의 웹 비교로 돌아가기를 누르면 모든 모델을 같은 시점에서 비교할 수 있습니다. 각 화면의 Trimble 원본 링크로도 열 수 있습니다.',
+      'Trimble 연결을 확인하지 못했습니다. 상단의 웹 비교로 돌아가기를 누르면 모든 모델을 같은 시점에서 비교할 수 있습니다. 각 화면의 Trimble 원본 링크로도 열 수 있습니다.',
     );
   }
 }
