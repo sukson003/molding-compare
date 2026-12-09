@@ -1,0 +1,2 @@
+models/*.js -diff linguist-generated=true
+libs/*.js -diff linguist-vendored=true
