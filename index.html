@@ -3,13 +3,13 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>천장 몰딩 비교 | 가구 뒤 · 가구 앞</title>
-    <link rel="stylesheet" href="./style.css?v=clean" />
+    <title>천장 몰딩 비교 | 가구 뒤 · 가구 앞 · 상부장 조정</title>
+    <link rel="stylesheet" href="./style.css?v=three-01" />
   </head>
   <body>
     <header>
       <h1>천장 몰딩 비교</h1>
-      <small>가구 뒤 · 가구 앞</small>
+      <small>가구 뒤 · 가구 앞 · 상부장 조정</small>
       <div class="push" id="status" role="status">모델 준비 중</div>
     </header>
     <nav>
@@ -48,11 +48,18 @@
           <span>가구 앞 몰딩</span>
         </div>
       </section>
+      <section class="local">
+        <div class="tag">
+          <strong>3안</strong>
+          <i></i>
+          <span>상부장 후퇴 · 상향</span>
+        </div>
+      </section>
     </main>
     <footer>
       <span class="blue"></span>
       몰딩 경로　
-      <span class="note">가구 뒤 벽선 ↔ 가구 앞선　약 715 mm</span>
+      <span class="note"><span class="local">3안　상부장 42 mm 후퇴 · 10 mm 상향</span><span class="remote-note">Trimble 원본 1안 · 2안</span></span>
       <span id="help" class="push">드래그로 회전　 /　우클릭으로 이동　 /　휠로 확대·축소</span>
     </footer>
     <dialog id="dlg">
@@ -63,7 +70,7 @@
     <script src="./libs/three.min.js"></script>
     <script src="./models/option-1.js"></script>
     <script src="./models/option-2.js"></script>
-    <script src="./viewer.js?v=furniture-clean"></script>
-    <script src="./trimble.js"></script>
+    <script src="./viewer.js?v=three-01"></script>
+    <script src="./trimble.js?v=three-01"></script>
   </body>
 </html>

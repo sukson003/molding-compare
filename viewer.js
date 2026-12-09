@@ -31,18 +31,19 @@ const draw = (i) => {
   v.r.render(v.s, v.cam);
 };
 function align(i) {
-  if (!views[1]) return;
-  let a = views[i],
-    b = views[1 - i];
-  b.cam.position.copy(a.cam.position);
-  b.cam.fov = a.cam.fov;
-  b.t.copy(a.t);
-  b.cam.updateProjectionMatrix();
-  draw(1 - i);
+  const a = views[i];
+  views.forEach((b, j) => {
+    if (i === j) return;
+    b.cam.position.copy(a.cam.position);
+    b.cam.fov = a.cam.fov;
+    b.t.copy(a.t);
+    b.cam.updateProjectionMatrix();
+    draw(j);
+  });
 }
 copyCamera = align;
 function resetView() {
-  const [position, target, fov] = places[0];
+  const [position, target, fov] = [[325, -2590, 1470], [130, 350, 1790], 52];
   views.forEach((v, i) => {
     v.cam.position.set(...position);
     v.t.set(...target);
@@ -167,6 +168,39 @@ function trimEdges() {
     fragmentShader: `varying float a;void main(){gl_FragColor=vec4(.014,.08,.24,.62*(1.-smoothstep(230.,1450.,a)));}`,
   });
 }
+// Front display unit (0–1100 mm). Keep the aisle face, shelves and doors fixed.
+// Apply before computing normals and edges so both options use the same joins.
+function fitDisplayUnit(pos, finish, raised) {
+  const wall = -716.04;
+  const rearShift = wall + 600;
+  const panelShift = wall + 530;
+  for (let j = 0; j < pos.length; j += 3) {
+    const x = pos[j], y = pos[j + 1], z = pos[j + 2];
+    if (y > 1100) continue;
+    // Option 3 clears the 41.06 mm trim flange. Only move the open upper unit.
+    // The stone counter, wardrobe and shelf levels stay at their original datums.
+    if (raised && z >= 900 && finish !== 'eee8de' && !(y === 1100 && (x === -590 || x === -20))) {
+      if (y <= 180) pos[j + 1] += 42;
+      if (z >= 2190) pos[j + 2] += 10;
+    }
+    // Recess the 15 mm top strip on both exposed sides, like the door head.
+    if (finish === 'c8a98b' && (z === 2235 || z === 2250) &&
+        (y === 0 || y === 1100) && (x === 0 || x === -600)) {
+      pos[j] = x === 0 ? -20 : wall;
+      if (y === 0) pos[j + 1] += 20;
+      continue;
+    }
+    // Extend the stone counter and perimeter of the wood canopy.
+    if (x === -600 || (x === -575 && z >= 2205)) pos[j] = x + rearShift;
+    // Move the thin back panel, its finish and both outlets as one assembly.
+    if (z >= 900 && x >= -530 && x <= -505 &&
+        ['e0cfb8', 'bfa88c', '735642'].includes(finish)) pos[j] = x + panelShift;
+    // Extend the lower end panels and move their concealed supports.
+    if (finish === 'c8a98b' && x === -530 && z <= 750) pos[j] = wall;
+    if (finish === 'a78568' && x === -530 && z <= 750) pos[j] = x + rearShift;
+  }
+}
+
 async function init() {
   if (!window.moldingModels?.[0] || !window.moldingModels?.[1]) throw Error('모델 데이터 누락');
   // Reuse the missing bedroom furniture at its original coordinates. Keep each
@@ -175,7 +209,7 @@ async function init() {
     window.moldingModels[1].filter(([kind]) => kind === 'f').map(([, , data]) => data),
   );
   const sharedFurniture = [];
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < panels.length; i++) {
     const s = new THREE.Scene(),
       r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }),
       cam = new THREE.PerspectiveCamera(53, 1, 1.5, 65000);
@@ -193,10 +227,10 @@ async function init() {
     l2.position.set(-3, 2, -4);
     s.add(l2);
     s.add(new THREE.AmbientLight(0xffffff, 0.7));
-    if (i === 1) {
+    if (i > 0) {
       for (const part of sharedFurniture) s.add(part.clone());
     }
-    for (let [k, h, b] of window.moldingModels[i]) {
+    for (let [k, h, b] of window.moldingModels[Math.min(i, 1)]) {
       const share = i === 0 && k === 'f' && !rightFurniture.has(b);
       let trim = k === 'a',
         cabinet = k === 'w' || k === 'h';
@@ -208,6 +242,7 @@ async function init() {
         new Int32Array(await new Response(stream).arrayBuffer()),
         (x) => x / 100,
       );
+      if (cabinet) fitDisplayUnit(pos, h, i === 2);
       let g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       g.computeVertexNormals();
@@ -249,6 +284,16 @@ async function init() {
         if (share) sharedFurniture.push(edges);
       }
     }
+    // Close the exposed end between the extended back and the adjoining wardrobe.
+    const end = new THREE.Mesh(
+      new THREE.BoxGeometry(113.04, 20, i === 2 ? 1315 : 1305),
+      new THREE.MeshLambertMaterial({color: 0xc8a98b}),
+    );
+    end.position.set(-646.52, 1090, i === 2 ? 1557.5 : 1552.5);
+    end.geometry.computeBoundingBox();
+    end.name = 'f';
+    end.userData.cabinet = true;
+    s.add(end);
     new ResizeObserver(() => {
       if (remote) return;
       let w = panels[i].clientWidth,
@@ -260,9 +305,18 @@ async function init() {
     }).observe(panels[i]);
   }
   resetView();
+  if (location.hash === '#joint') {
+    views.forEach((v, i) => {
+      v.cam.position.set(345, -540, 2045);
+      v.t.set(-100, 180, 2220);
+      v.cam.fov = 32;
+      v.cam.updateProjectionMatrix();
+      draw(i);
+    });
+  }
   localReady = true;
   document.querySelectorAll('nav .local').forEach((el) => (el.disabled = false));
-  say('●  V2 모델 비교');
+  say('●  3개 안 비교');
 }
 document.querySelectorAll('nav .local').forEach((el) => (el.disabled = true));
 init().catch((e) => {

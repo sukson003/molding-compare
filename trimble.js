@@ -56,7 +56,7 @@ let seq = 0,
   ready = false,
   waiting = null,
   busy = false;
-panels.forEach((p, i) => {
+panels.slice(0, shareLinks.length).forEach((p, i) => {
   let a = document.createElement('a');
   a.href = shareLinks[i];
   a.className = 'source';
@@ -95,13 +95,14 @@ async function connectTC() {
     location.reload();
     return;
   }
+  active = Math.min(active, shareLinks.length - 1);
   remote = true;
   document.body.classList.add('remote');
   $('#tc').textContent = 'V2 비교로 돌아가기';
   say('Trimble 연결 중');
   $('#sync').disabled = true;
   $('#sync span').textContent = '동기화 확인 중';
-  panels.forEach((p, i) => {
+  panels.slice(0, shareLinks.length).forEach((p, i) => {
     let c = p.querySelector('canvas');
     if (c) c.hidden = true;
     if (c) c.style.display = 'none';

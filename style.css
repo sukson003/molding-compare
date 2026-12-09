@@ -94,7 +94,7 @@ button#sync {
 }
 main {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   min-height: 0;
   flex: 1;
@@ -253,7 +253,7 @@ body.remote .local {
 @media (orientation: portrait) {
   main {
     grid-template-columns: 1fr;
-    grid-template-rows: 1fr 1fr;
+    grid-template-rows: repeat(3, minmax(0, 1fr));
   }
 }
 .source {
@@ -335,4 +335,20 @@ header h1:before {
 @media (max-width: 550px) {
   nav {display:grid;grid-template-columns:1fr 1fr;gap:5px}
   nav button {width:100%;justify-content:center}
+}
+
+.remote-note { display:none }
+.remote .remote-note { display:inline }
+.remote main { grid-template-columns:repeat(2,minmax(0,1fr)) }
+@media (orientation:portrait) {
+  .remote main { grid-template-columns:1fr; grid-template-rows:repeat(2,minmax(0,1fr)) }
+}
+@media (max-width:1100px) {
+  .tag { padding:6px 9px; top:8px; left:8px; gap:6px }
+  .tag span, .tag strong {font-size:12px}
+  #help { display:none }
+}
+@media (max-width:550px) {
+  .tag { padding:4px 7px }
+  footer {font-size:10px}
 }
