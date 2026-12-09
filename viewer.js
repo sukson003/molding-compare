@@ -274,7 +274,7 @@ async function init() {
       if (cabinet) {
         if (h === 'c8a98b') openRearReveal(pos);
         fitDisplayUnit(pos, h);
-        if (i === 2) fitThirdOption(pos);
+        if (panels[i].dataset.option === '3') fitThirdOption(pos);
       }
       let g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -366,7 +366,7 @@ async function init() {
   }
   localReady = true;
   document.querySelectorAll('nav .local').forEach((el) => (el.disabled = false));
-  say('●  3개 안 비교');
+  say('●  1안 · 3안 비교');
 }
 document.querySelectorAll('nav .local').forEach((el) => (el.disabled = true));
 init().catch((e) => {

@@ -47,10 +47,9 @@ async function both(n) {
 }
 const shareLinks = [
   "https://app31.connect.trimble.com/tc/api/2.0/s/gCJOegGI8tRtfFXQXXybNKgsMQEAgfAyopWik5ttvY6h5__OnaBNB4L1MH9aPh5M",
-  "https://app31.connect.trimble.com/tc/api/2.0/s/8wRGHgGrTFh2jbWclwzIVpTHB3_vWA6m6UBvTKa60L72Umfy2c0J-D9sAAKUctan",
   "https://app31.connect.trimble.com/tc/api/2.0/s/dsgntTC8MSarTjKQFPwtOMVkhVleJ0q9UDE7kt5XISmbQ9g_fw8Tlnlr5CWKQtN8"
 ];
-const ids = ['HsXCIv_I0tA', 'VzpXSWa4CAw', 'MshA71qUfnc'];
+const ids = ['HsXCIv_I0tA', 'MshA71qUfnc'];
 const frames = [],
   apis = [];
 let seq = 0,
@@ -101,11 +100,6 @@ async function connectTC() {
   active = Math.min(active, shareLinks.length - 1);
   remote = true;
   document.body.classList.add('remote');
-  if (shareLinks.length === 3) {
-    panels[2].classList.remove('local');
-    document.body.classList.add('three-remote');
-    $('.remote-note').textContent = 'Trimble 원본 1안 · 2안 · 3안';
-  }
   $('#tc').textContent = '웹 비교로 돌아가기';
   say('Trimble 연결 중');
   $('#sync').disabled = true;
@@ -115,7 +109,7 @@ async function connectTC() {
     if (c) c.hidden = true;
     if (c) c.style.display = 'none';
     let frame = document.createElement('iframe');
-    frame.title = i + 1 + '안 Trimble Connect';
+    frame.title = p.dataset.option + '안 Trimble Connect';
     frame.allow = 'fullscreen';
     frame.referrerPolicy = 'no-referrer';
     p.onmouseenter =
