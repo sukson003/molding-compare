@@ -224,7 +224,9 @@ function fitThirdOption(pos) {
   for (let j = 0; j < pos.length; j += 3) {
     const y = pos[j + 1], z = pos[j + 2];
     // Keep all front faces on the same X planes as option 2.
-    if (z === 2250) pos[j + 2] = 2260;
+    // Lift the complete canopy and its underside trim. The uprights
+    // share the contact elevation, so only their top vertices move.
+    if ((y <= 1100 && z >= 2190) || z === 2250) pos[j + 2] += 10;
     if (y < 450) pos[j + 1] += 22;
     else if (y < 650) pos[j + 1] += 11;
   }
@@ -318,11 +320,12 @@ async function init() {
       }
     }
     // Close the exposed end between the extended back and the adjoining wardrobe.
+    const endHeight = panels[i].dataset.option === '3' ? 1315 : 1305;
     const end = new THREE.Mesh(
-      new THREE.BoxGeometry(113.04, 20, 1305),
+      new THREE.BoxGeometry(113.04, 20, endHeight),
       new THREE.MeshLambertMaterial({color: 0xc8a98b}),
     );
-    end.position.set(-646.52, 1090, 1552.5);
+    end.position.set(-646.52, 1090, 900 + endHeight / 2);
     end.geometry.computeBoundingBox();
     end.name = 'f';
     end.userData.cabinet = true;
