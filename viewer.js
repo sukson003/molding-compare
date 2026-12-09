@@ -207,17 +207,17 @@ function openRearReveal(pos) {
 
 // Front display unit (0–1100 mm). Keep the aisle face, shelves and doors fixed.
 // Apply before computing normals and edges so both options use the same joins.
-function fitDisplayUnit(pos, finish) {
+function fitDisplayUnit(pos, finish, option) {
   const wall = -716.04;
   const rearShift = wall + 600;
   const panelShift = wall + 530;
   for (let j = 0; j < pos.length; j += 3) {
     const x = pos[j], y = pos[j + 1], z = pos[j + 2];
     if (y > 1100) continue;
-    // Recess the door face only. The side stays flush at Y = 0.
+    // Align the second option's cap with the dark rail at X = 0.
     if (finish === 'c8a98b' && (z === 2235 || z === 2250) &&
         (y === 0 || y === 1100) && (x === 0 || x === -600)) {
-      pos[j] = x === 0 ? -20 : wall;
+      pos[j] = x === -600 ? wall : (option === '2' ? 0 : -20);
       continue;
     }
     // Extend the stone counter and perimeter of the wood canopy.
@@ -237,7 +237,6 @@ function fitDisplayUnit(pos, finish) {
 function fitSecondOption(pos) {
   for (let j = 0; j < pos.length; j += 3) {
     const y = pos[j + 1], z = pos[j + 2];
-    // Keep all front faces on the original X planes.
     // Lift the complete canopy and its underside trim. The uprights
     // share the contact elevation, so only their top vertices move.
     if ((y <= 1100 && z >= 2190) || z === 2250) pos[j + 2] += 10;
@@ -289,7 +288,7 @@ async function init() {
       );
       if (cabinet) {
         if (h === 'c8a98b') openRearReveal(pos);
-        fitDisplayUnit(pos, h);
+        fitDisplayUnit(pos, h, panels[i].dataset.option);
         if (panels[i].dataset.option === '2') fitSecondOption(pos);
       }
       let g = new THREE.BufferGeometry();
