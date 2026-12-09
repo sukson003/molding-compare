@@ -33,6 +33,7 @@ const places = [
   [[1000, -140, 13200], [1000, 0, 2310], 51],
   [[185, 2140, 7500], [185, 2150, 2250], 54],
   [[452, -19, 2168], [530, 15, 2255], 32],
+  [[-400, -3900, 1810], [1660, -1960, 650], 62],
 ];
 let only = false,
   hide = false,
@@ -237,6 +238,12 @@ function trimEdges() {
 }
 async function init() {
   if (!window.moldingModels?.[0] || !window.moldingModels?.[1]) throw Error('모델 데이터 누락');
+  // Reuse the missing bedroom furniture at its original coordinates. Keep each
+  // option's cabinet, ceiling and molding independent, including layer visibility.
+  const rightFurniture = new Set(
+    window.moldingModels[1].filter(([kind]) => kind === 'f').map(([, , data]) => data),
+  );
+  const sharedFurniture = [];
   for (let i = 0; i < 2; i++) {
     const s = new THREE.Scene(),
       r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }),
@@ -255,7 +262,11 @@ async function init() {
     l2.position.set(-3, 2, -4);
     s.add(l2);
     s.add(new THREE.AmbientLight(0xffffff, 0.7));
+    if (i === 1) {
+      for (const part of sharedFurniture) s.add(part.clone());
+    }
     for (let [k, h, b] of window.moldingModels[i]) {
+      const share = i === 0 && k === 'f' && !rightFurniture.has(b);
       let trim = k === 'a',
         cabinet = k === 'w' || k === 'h';
       k = trim ? 'm' : k === 'w' ? 'f' : k === 'h' ? 'g' : k;
@@ -288,6 +299,7 @@ async function init() {
       o.userData.cabinet = cabinet;
       o.userData.trim = trim;
       s.add(o);
+      if (share) sharedFurniture.push(o);
       if (pos.length < 220000) {
         let edges = new THREE.LineSegments(
           new THREE.EdgesGeometry(g, 34),
@@ -303,6 +315,7 @@ async function init() {
         edges.userData.cabinet = o.userData.cabinet;
         edges.userData.trim = trim;
         s.add(edges);
+        if (share) sharedFurniture.push(edges);
       }
     }
     new ResizeObserver(() => {
