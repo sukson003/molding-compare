@@ -194,16 +194,16 @@ function fitDisplayUnit(pos, finish) {
   }
 }
 
-// Option 3: keep the wardrobe joint at Y=1100. The molding's outside
-// flange reaches Y=41.06, so the complete end assembly starts at Y=42.
+// Option 3: keep the wardrobe joint at Y=1100. Start at Y=22 to clear the
+// vertical lip (Y <= 21.05). The horizontal flange begins at Z=2260.
 // Translate the drawer split by half the reduction to keep equal fronts.
 function fitThirdOption(pos) {
   for (let j = 0; j < pos.length; j += 3) {
     const x = pos[j], y = pos[j + 1], z = pos[j + 2];
     if (x >= -90) pos[j] = x - 21;
     if (z === 2250) pos[j + 2] = 2260;
-    if (y < 450) pos[j + 1] += 42;
-    else if (y < 650) pos[j + 1] += 21;
+    if (y < 450) pos[j + 1] += 22;
+    else if (y < 650) pos[j + 1] += 11;
   }
 }
 
