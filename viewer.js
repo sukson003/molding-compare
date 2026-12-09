@@ -177,10 +177,10 @@ function fitDisplayUnit(pos, finish, raised) {
   for (let j = 0; j < pos.length; j += 3) {
     const x = pos[j], y = pos[j + 1], z = pos[j + 2];
     if (y > 1100) continue;
-    // Option 3 clears the 41.06 mm trim flange. Only move the open upper unit.
+    // Option 3 follows the 21 mm projecting lip, measured from the cabinet front.
     // The stone counter, wardrobe and shelf levels stay at their original datums.
     if (raised && z >= 900 && finish !== 'eee8de' && !(y === 1100 && (x === -590 || x === -20))) {
-      if (y <= 180) pos[j + 1] += 42;
+      if (y <= 180) pos[j + 1] += 21;
       if (z >= 2190) pos[j + 2] += 10;
     }
     // Recess the 15 mm top strip on both exposed sides, like the door head.
