@@ -199,8 +199,8 @@ function fitDisplayUnit(pos, finish) {
 // Translate the drawer split by half the reduction to keep equal fronts.
 function fitThirdOption(pos) {
   for (let j = 0; j < pos.length; j += 3) {
-    const x = pos[j], y = pos[j + 1], z = pos[j + 2];
-    if (x >= -90) pos[j] = x - 21;
+    const y = pos[j + 1], z = pos[j + 2];
+    // Keep all front faces on the same X planes as option 2.
     if (z === 2250) pos[j + 2] = 2260;
     if (y < 450) pos[j + 1] += 22;
     else if (y < 650) pos[j + 1] += 11;
@@ -314,7 +314,15 @@ async function init() {
     }).observe(panels[i]);
   }
   resetView();
-  if (location.hash === '#joint' || location.hash === '#side') {
+  if (location.hash === '#front') {
+    views.forEach((v, i) => {
+      v.cam.position.set(42, -360, 2080);
+      v.t.set(-112, 800, 2405);
+      v.cam.fov = 35;
+      v.cam.updateProjectionMatrix();
+      draw(i);
+    });
+  } else if (location.hash === '#joint' || location.hash === '#side') {
     const side = location.hash === '#side';
     views.forEach((v, i) => {
       v.cam.position.set(...(side ? [820, -25, 2160] : [345, -540, 2045]));
