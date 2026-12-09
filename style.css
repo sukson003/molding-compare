@@ -284,13 +284,6 @@ body.remote .local {
 .note {
   font-weight: 600;
 }
-#plan {
-  color: #155ce0;
-  border-color: #a9c3ef;
-}
-#plan.on {
-  color: #fff;
-}
 .tag strong {
   color: #96c5ff;
 }
@@ -329,55 +322,17 @@ header h1:before {
   margin-right: 10px;
   vertical-align: -2px;
 }
-.profile {
-  display: none;
-  position: absolute;
-  bottom: 16px;
-  left: 16px;
-  z-index: 2;
-  background: #fffffff5;
-  box-shadow: 0 2px 12px #15253722;
-  border-radius: 9px;
-  width: 174px;
-  pointer-events: none;
-  font:
-    600 12px 'Malgun Gothic',
-    sans-serif;
-  color: #162d48;
-  padding: 12px 13px 6px;
-}
-body.detail:not(.remote) .profile {
-  display: block;
-}
-@media (max-width: 820px), (max-height: 620px) {
-  .profile {
-    width: 125px;
-    left: 6px;
-    bottom: 6px;
-    font-size: 10px;
-    padding: 7px;
-  }
-  .profile svg {
-    max-height: 85px;
-  }
-}
-
 @media (max-width: 550px) {
   footer {
     gap: 5px;
     font-size: 11px;
   }
-  .profile {
-    width: 100px;
-    padding: 5px;
-  }
-  .profile svg {
-    max-height: 65px;
-  }
-  .profile span {
-    font-size: 9px;
-  }
   .tag {
     padding: 4px 7px;
   }
+}
+
+@media (max-width: 550px) {
+  nav {display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  nav button {width:100%;justify-content:center}
 }

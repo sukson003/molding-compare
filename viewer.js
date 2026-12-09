@@ -22,22 +22,8 @@ document.onfullscreenchange = () =>
 $('#close').onclick = () => $('#dlg').close();
 
 const V = THREE.Vector3,
-  views = [],
-  preset = $('#preset');
-const places = [
-  [[540, -2590, 1470], [567, 350, 1790], 52],
-  [[495, -765, 1840], [-130, 550, 2200], 42],
-  [[-375, 2450, 1720], [-345, 200, 2245], 57],
-  [[620, 3820, 1470], [220, 510, 2120], 55],
-  [[1050, -3700, 1460], [500, 120, 1580], 59],
-  [[1000, -140, 13200], [1000, 0, 2310], 51],
-  [[185, 2140, 7500], [185, 2150, 2250], 54],
-  [[452, -19, 2168], [530, 15, 2255], 32],
-  [[-400, -3900, 1810], [1660, -1960, 650], 62],
-];
-let only = false,
-  hide = false,
-  plan = false;
+  views = [];
+const places = [[[540, -2590, 1470], [567, 350, 1790], 52]];
 const draw = (i) => {
   let v = views[i];
   v.cam.lookAt(v.t);
@@ -55,72 +41,17 @@ function align(i) {
   draw(1 - i);
 }
 copyCamera = align;
-function layers() {
+function resetView() {
+  const [position, target, fov] = places[0];
   views.forEach((v, i) => {
-    v.s.children.forEach((o) => {
-      if (o.isMesh || o.isLineSegments)
-        o.visible = plan
-          ? o.userData.trim || (!hide && !only && o.userData.cabinet)
-          : only
-            ? o.name === 'm'
-            : !(hide && (o.name === 'f' || o.userData.cabinet));
-    });
+    v.cam.position.set(...position);
+    v.t.set(...target);
+    v.cam.fov = fov;
+    v.cam.updateProjectionMatrix();
     draw(i);
   });
-  $('#only').classList.toggle('on', only);
-  $('#hide').classList.toggle('on', hide);
-  $('#hide').textContent = hide ? '가구 보이기' : '가구 숨기기';
-  $('#only').textContent = only ? '객실 보이기' : '몰딩만 보기';
 }
-function pose(n) {
-  let [a, b, f] = places[n];
-  views.forEach((v, i) => {
-    v.cam.position.set(...a);
-    v.t.set(...b);
-    v.cam.fov = f;
-    v.cam.updateProjectionMatrix();
-  });
-  plan = n === 6;
-  document.body.classList.toggle('detail', n === 7);
-  $('#groove').classList.toggle('on', n === 7);
-  $('.note').textContent =
-    n === 7 ? 'FCU 전면 홈　폭 10 mm · 깊이 10 mm' : '가구 뒤 벽선 ↔ 가구 앞선　약 715 mm';
-  $('#plan').classList.toggle('on', plan);
-  hide = n === 2;
-  only = n === 5;
-  layers();
-}
-$('#groove').onclick = () => {
-  preset.selectedIndex = preset.selectedIndex === 7 ? 0 : 7;
-  pose(preset.selectedIndex);
-};
-$('#plan').onclick = () => {
-  preset.selectedIndex = plan ? 0 : 6;
-  pose(preset.selectedIndex);
-};
-preset.onchange = () => pose(preset.selectedIndex);
-$('#reset').onclick = () => {
-  preset.selectedIndex = 0;
-  pose(0);
-};
-$('#only').onclick = () => {
-  only = !only;
-  if (!only && preset.selectedIndex === 5) {
-    preset.selectedIndex = 0;
-    pose(0);
-  } else layers();
-};
-$('#hide').onclick = () => {
-  if (only) {
-    only = false;
-    hide = false;
-    if (preset.selectedIndex === 5) {
-      preset.selectedIndex = 0;
-      pose(0);
-    }
-  } else hide = !hide;
-  layers();
-};
+$('#reset').onclick = resetView;
 function update(i) {
   active = i;
   draw(i);
@@ -328,7 +259,7 @@ async function init() {
       draw(i);
     }).observe(panels[i]);
   }
-  pose(0);
+  resetView();
   localReady = true;
   document.querySelectorAll('nav .local').forEach((el) => (el.disabled = false));
   say('●  V2 모델 비교');

@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>천장 몰딩 비교 | 가구 뒤 · 가구 앞</title>
-    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./style.css?v=clean" />
   </head>
   <body>
     <header>
@@ -29,21 +29,6 @@
         </svg>
         <span>시점 동기화 켜짐</span>
       </button>
-      <select class="local" id="preset" aria-label="카메라 위치">
-        <option>전실 정면</option>
-        <option>가구 상부 확대</option>
-        <option>가구 뒤 확인</option>
-        <option>전실 천장</option>
-        <option>침실에서 보기</option>
-        <option>몰딩 전체</option>
-        <option>전실 평면 비교</option>
-        <option>FCU 홈 상세</option>
-        <option>침실 가구</option>
-      </select>
-      <button class="local" id="groove">홈 상세</button>
-      <button class="local" id="plan">배치 차이</button>
-      <button class="local" id="hide">가구 숨기기</button>
-      <button class="local" id="only">몰딩만 보기</button>
       <button class="local" id="reset">시점 초기화</button>
       <button class="push" id="tc">Trimble 실시간 연결</button>
       <button id="fs">전체 화면</button>
@@ -55,31 +40,6 @@
           <i></i>
           <span>가구 뒤 몰딩</span>
         </div>
-        <aside class="profile">
-          홈 단면
-          <span style="font-weight: 400; color: #536b81">　단위 mm</span>
-          <svg
-            role="img"
-            viewBox="0 0 156 118"
-            style="display: block; width: 100%; margin-top: 4px"
-            aria-label="홈 폭 10 mm, 깊이 10 mm"
-          >
-            <path d="M5 24H130V32H93V84H87V32H35V84H5Z" fill="#dae6f3" stroke="#7894b2" />
-            <path d="M5 84H35M87 84H93" stroke="#49aaff" stroke-width="4" />
-            <path d="M35 84V32M87 84V32" stroke="#1856a6" stroke-width="3" />
-            <path d="M35 32H87" stroke="#061e50" stroke-width="4" />
-            <g stroke="#3a5778" stroke-width="1" fill="none">
-              <path
-                d="M35 90V108M87 90V108M35 101H50M72 101H87M99 84H124M99 32H124M116 32V47M116 69V84"
-              />
-              <path d="M32 104l6 -6M84 104l6 -6M113 35l6 -6M113 87l6 -6" />
-            </g>
-            <g fill="#112f54" text-anchor="middle" font-size="14">
-              <text x="61" y="106">10</text>
-              <text x="116" y="63">10</text>
-            </g>
-          </svg>
-        </aside>
       </section>
       <section>
         <div class="tag">
@@ -103,7 +63,7 @@
     <script src="./libs/three.min.js"></script>
     <script src="./models/option-1.js"></script>
     <script src="./models/option-2.js"></script>
-    <script src="./viewer.js?v=shared-furniture"></script>
+    <script src="./viewer.js?v=furniture-clean"></script>
     <script src="./trimble.js"></script>
   </body>
 </html>
