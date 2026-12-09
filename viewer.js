@@ -168,6 +168,29 @@ function trimEdges() {
     fragmentShader: `varying float a;void main(){gl_FragColor=vec4(.014,.08,.24,.62*(1.-smoothstep(230.,1450.,a)));}`,
   });
 }
+// The last bay had a flush cap and two full-height end panels. Match
+// entire triangles so the rail directly below the cap keeps its front edge.
+function openRearReveal(pos) {
+  const cap = [2320, 3200], left = [2300, 2320], right = [3200, 3220];
+  for (let j = 0; j < pos.length; j += 9) {
+    const corner = (k, range, base) =>
+      (pos[k] === 0 || pos[k] === -590) &&
+      range.includes(pos[k + 1]) && (pos[k + 2] === base || pos[k + 2] === 2250);
+    const part = (range, base) => corner(j, range, base) &&
+      corner(j + 3, range, base) && corner(j + 6, range, base);
+    if (part(cap, 2235)) {
+      for (let k = j; k < j + 9; k += 3) {
+        if (pos[k] === 0) pos[k] = -20;
+        pos[k + 1] = pos[k + 1] === 2320 ? 2300 : 3220;
+      }
+    } else if (part(left, 0) || part(right, 0)) {
+      for (let k = j; k < j + 9; k += 3) {
+        if (pos[k + 2] === 2250) pos[k + 2] = 2235;
+      }
+    }
+  }
+}
+
 // Front display unit (0–1100 mm). Keep the aisle face, shelves and doors fixed.
 // Apply before computing normals and edges so both options use the same joins.
 function fitDisplayUnit(pos, finish) {
@@ -249,6 +272,7 @@ async function init() {
         (x) => x / 100,
       );
       if (cabinet) {
+        if (h === 'c8a98b') openRearReveal(pos);
         fitDisplayUnit(pos, h);
         if (i === 2) fitThirdOption(pos);
       }
@@ -314,7 +338,15 @@ async function init() {
     }).observe(panels[i]);
   }
   resetView();
-  if (location.hash === '#front') {
+  if (location.hash === '#rear') {
+    views.forEach((v, i) => {
+      v.cam.position.set(155, 1280, 1930);
+      v.t.set(-35, 2720, 2110);
+      v.cam.fov = 25;
+      v.cam.updateProjectionMatrix();
+      draw(i);
+    });
+  } else if (location.hash === '#front') {
     views.forEach((v, i) => {
       v.cam.position.set(42, -360, 2080);
       v.t.set(-112, 800, 2405);
