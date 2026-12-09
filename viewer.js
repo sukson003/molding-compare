@@ -194,45 +194,17 @@ function fitDisplayUnit(pos, finish) {
   }
 }
 
-// X is perpendicular to the door faces. Y runs along the cabinet run and
-// must stay identical to option 2, including the exposed end at Y = 0.
-function offsetDoorFront(pos) {
+// Option 3: keep the wardrobe joint at Y=1100. The molding's outside
+// flange reaches Y=41.06, so the complete end assembly starts at Y=42.
+// Translate the drawer split by half the reduction to keep equal fronts.
+function fitThirdOption(pos) {
   for (let j = 0; j < pos.length; j += 3) {
-    const x = pos[j], z = pos[j + 2];
-    // Move doors, pulls, hinges, counter edge and top rail together.
-    // Only long boards spanning the gap to the fixed back are shortened.
+    const x = pos[j], y = pos[j + 1], z = pos[j + 2];
     if (x >= -90) pos[j] = x - 21;
     if (z === 2250) pos[j + 2] = 2260;
+    if (y < 450) pos[j + 1] += 42;
+    else if (y < 650) pos[j + 1] += 21;
   }
-}
-
-// The projecting molding crosses the side of the unit. Cut its footprint
-// out of the hidden 10 mm extension, retaining the full visible 15 mm fascia.
-function notchTopStrip(pos) {
-  const out = [];
-  let removed = 0;
-  for (let i = 0; i < pos.length; i += 9) {
-    const tri = pos.subarray(i, i + 9);
-    const strip = [0, 3, 6].every((j) =>
-      (tri[j] === -41 || Math.abs(tri[j] + 716.04) < 0.001) &&
-      (tri[j + 1] === 0 || tri[j + 1] === 1100) &&
-      (tri[j + 2] === 2235 || tri[j + 2] === 2260));
-    if (strip) removed++;
-    else out.push(...tri);
-  }
-  if (removed !== 12) throw Error('상부 메지 형상 확인 필요');
-  const profile = [[0,2235],[1100,2235],[1100,2260],[21.1,2260],[21.1,2250],[0,2250]];
-  const points = [-716.04,-41].flatMap(x=>profile.map(([y,z])=>[x,y,z]));
-  const face = (a,b,c) => out.push(...points[a],...points[b],...points[c]);
-  for (const [a,b,c] of [[0,1,4],[0,4,5],[1,2,4],[2,3,4]]) {
-    face(c,b,a);
-    face(a+6,b+6,c+6);
-  }
-  for (let i=0; i<6; i++) {
-    const j=(i+1)%6;
-    face(i,j,j+6); face(i,j+6,i+6);
-  }
-  return new Float32Array(out);
 }
 
 async function init() {
@@ -278,10 +250,7 @@ async function init() {
       );
       if (cabinet) {
         fitDisplayUnit(pos, h);
-        if (i === 2) {
-          offsetDoorFront(pos);
-          if (h === 'c8a98b') pos = notchTopStrip(pos);
-        }
+        if (i === 2) fitThirdOption(pos);
       }
       let g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
