@@ -170,19 +170,13 @@ function trimEdges() {
 }
 // Front display unit (0–1100 mm). Keep the aisle face, shelves and doors fixed.
 // Apply before computing normals and edges so both options use the same joins.
-function fitDisplayUnit(pos, finish, raised) {
+function fitDisplayUnit(pos, finish) {
   const wall = -716.04;
   const rearShift = wall + 600;
   const panelShift = wall + 530;
   for (let j = 0; j < pos.length; j += 3) {
     const x = pos[j], y = pos[j + 1], z = pos[j + 2];
     if (y > 1100) continue;
-    // Option 3 follows the 21 mm projecting lip, measured from the cabinet front.
-    // The stone counter, wardrobe and shelf levels stay at their original datums.
-    if (raised && z >= 900 && finish !== 'eee8de' && !(y === 1100 && (x === -590 || x === -20))) {
-      if (y <= 180) pos[j + 1] += 21;
-      if (z >= 2190) pos[j + 2] += 10;
-    }
     // Recess the 15 mm top strip on both exposed sides, like the door head.
     if (finish === 'c8a98b' && (z === 2235 || z === 2250) &&
         (y === 0 || y === 1100) && (x === 0 || x === -600)) {
@@ -198,6 +192,18 @@ function fitDisplayUnit(pos, finish, raised) {
     // Extend the lower end panels and move their concealed supports.
     if (finish === 'c8a98b' && x === -530 && z <= 750) pos[j] = wall;
     if (finish === 'a78568' && x === -530 && z <= 750) pos[j] = x + rearShift;
+  }
+}
+
+// X is perpendicular to the door faces. Y runs along the cabinet run and
+// must stay identical to option 2, including the exposed end at Y = 0.
+function offsetDoorFront(pos) {
+  for (let j = 0; j < pos.length; j += 3) {
+    const x = pos[j], z = pos[j + 2];
+    // Move doors, pulls, hinges, counter edge and top rail together.
+    // Only long boards spanning the gap to the fixed back are shortened.
+    if (x >= -90) pos[j] = x - 21;
+    if (z >= 2190) pos[j + 2] = z + 10;
   }
 }
 
@@ -242,7 +248,10 @@ async function init() {
         new Int32Array(await new Response(stream).arrayBuffer()),
         (x) => x / 100,
       );
-      if (cabinet) fitDisplayUnit(pos, h, i === 2);
+      if (cabinet) {
+        fitDisplayUnit(pos, h);
+        if (i === 2) offsetDoorFront(pos);
+      }
       let g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       g.computeVertexNormals();
@@ -305,11 +314,12 @@ async function init() {
     }).observe(panels[i]);
   }
   resetView();
-  if (location.hash === '#joint') {
+  if (location.hash === '#joint' || location.hash === '#side') {
+    const side = location.hash === '#side';
     views.forEach((v, i) => {
-      v.cam.position.set(345, -540, 2045);
-      v.t.set(-100, 180, 2220);
-      v.cam.fov = 32;
+      v.cam.position.set(...(side ? [820, -25, 2160] : [345, -540, 2045]));
+      v.t.set(...(side ? [-60, 0, 2185] : [-100, 180, 2220]));
+      v.cam.fov = side ? 22 : 32;
       v.cam.updateProjectionMatrix();
       draw(i);
     });
