@@ -38,7 +38,8 @@ function align(i) {
     b.cam.fov = a.cam.fov;
     b.t.copy(a.t);
     b.cam.updateProjectionMatrix();
-    draw(j);
+    b.cam.quaternion.copy(a.cam.quaternion);
+    scheduleDraw(j);
   });
 }
 copyCamera = align;
@@ -53,70 +54,81 @@ function resetView() {
   });
 }
 $('#reset').onclick = resetView;
+const pendingViews = new Set();
+function scheduleDraw(i) {
+  if (!pendingViews.size) {
+    requestAnimationFrame(() => {
+      if (!remote) pendingViews.forEach(draw);
+      pendingViews.clear();
+    });
+  }
+  pendingViews.add(i);
+}
 function update(i) {
   active = i;
-  draw(i);
+  scheduleDraw(i);
   if (sync) align(i);
 }
 function bind(v, i) {
-  const el = v.r.domElement,
-    p = new Map();
-  let gap = 0;
-  const dist = () => {
-    let [a, b] = [...p.values()];
-    return Math.hypot(a.x - b.x, a.y - b.y);
-  };
-  const zoom = (z) => {
-    let d = v.cam.position.clone().sub(v.t);
-    v.cam.position
-      .copy(v.t)
-      .addScaledVector(d, THREE.MathUtils.clamp(d.length() * z, 12, 42000) / d.length());
+  const el = v.r.domElement;
+  const camera = v.cam;
+  const pointers = new Map();
+  const clamp = THREE.MathUtils.clamp;
+  // Preserve the model point under the gesture centre while zooming and panning.
+  function transform(x, y, dx, dy, factor) {
+    const rect = el.getBoundingClientRect();
+    const offset = camera.position.clone().sub(v.t);
+    const distance = offset.length();
+    const next = clamp(distance * factor, 12, 42000);
+    const scale = 2 * Math.tan(camera.fov * Math.PI / 360) / rect.height;
+    const px = x - rect.left - rect.width / 2;
+    const py = y - rect.top - rect.height / 2;
+    const right = new V(1, 0, 0).applyQuaternion(camera.quaternion);
+    const up = new V(0, 1, 0).applyQuaternion(camera.quaternion);
+    v.t.addScaledVector(right, (px * (distance - next) - dx * next) * scale);
+    v.t.addScaledVector(up, (dy * next - py * (distance - next)) * scale);
+    camera.position.copy(v.t).addScaledVector(offset, next / distance);
     update(i);
-  };
+  }
   el.oncontextmenu = (e) => e.preventDefault();
   el.onpointerdown = (e) => {
+    if (pointers.size >= 2) return;
     el.setPointerCapture(e.pointerId);
-    p.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button });
-    if (p.size === 2) gap = dist();
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button });
   };
   el.onpointermove = (e) => {
-    const a = p.get(e.pointerId);
-    if (!a) return;
-    let dx = e.clientX - a.x,
-      dy = e.clientY - a.y;
-    a.x = e.clientX;
-    a.y = e.clientY;
-    if (p.size === 2) {
-      let d = dist();
-      if (d > 0 && gap > 0) zoom(gap / d);
-      gap = d;
-      dx /= 2;
-      dy /= 2;
-    }
-    const c = v.cam,
-      d = c.position.clone().sub(v.t);
-    if (a.b || e.shiftKey || p.size === 2) {
-      let m = (d.length() * 2 * Math.tan((c.fov * Math.PI) / 360)) / el.clientHeight;
-      let off = new V()
-        .setFromMatrixColumn(c.matrixWorld, 0)
-        .multiplyScalar(-dx * m)
-        .addScaledVector(new V().setFromMatrixColumn(c.matrixWorld, 1), dy * m);
-      v.t.add(off);
-      c.position.add(off);
+    const point = pointers.get(e.pointerId);
+    if (!point) return;
+    const { x, y, button } = point;
+    const dx = e.clientX - x, dy = e.clientY - y;
+    point.x = e.clientX;
+    point.y = e.clientY;
+    if (pointers.size === 2) {
+      const other = [...pointers.values()].find((p) => p !== point);
+      const before = Math.max(8, Math.hypot(x - other.x, y - other.y));
+      const after = Math.max(8, Math.hypot(point.x - other.x, point.y - other.y));
+      transform((x + other.x) / 2, (y + other.y) / 2, dx / 2, dy / 2, before / after);
+    } else if (button || e.shiftKey) {
+      transform(x, y, dx, dy, 1);
     } else {
-      let l = d.length(),
-        az = Math.atan2(d.x, -d.y) - dx * 0.005,
-        ph = THREE.MathUtils.clamp(Math.asin(d.z / l) + dy * 0.005, -1.568, 1.568);
-      c.position
-        .set(l * Math.cos(ph) * Math.sin(az), -l * Math.cos(ph) * Math.cos(az), l * Math.sin(ph))
-        .add(v.t);
+      const offset = camera.position.clone().sub(v.t);
+      const radius = offset.length();
+      const speed = clamp(Math.PI / Math.min(el.clientWidth, el.clientHeight), 0.005, 0.011);
+      const az = Math.atan2(offset.x, -offset.y) - dx * speed;
+      const ph = clamp(Math.asin(offset.z / radius) + dy * speed, -1.568, 1.568);
+      camera.position.set(radius * Math.cos(ph) * Math.sin(az),
+        -radius * Math.cos(ph) * Math.cos(az), radius * Math.sin(ph)).add(v.t);
+      camera.lookAt(v.t);
+      update(i);
     }
-    update(i);
   };
-  el.onlostpointercapture = el.onpointercancel = el.onpointerup = (e) => p.delete(e.pointerId);
+  el.onlostpointercapture = el.onpointercancel = el.onpointerup = (e) => pointers.delete(e.pointerId);
+  window.addEventListener('blur', () => pointers.clear());
   el.onwheel = (e) => {
     e.preventDefault();
-    zoom(Math.exp(Math.max(-0.35, Math.min(0.35, e.deltaY * 0.0012))));
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientHeight : 1;
+    const speed = e.ctrlKey ? 0.01 : 0.0015;
+    transform(e.clientX, e.clientY, 0, 0, Math.exp(clamp(e.deltaY * unit * speed, -0.35, 0.35)));
   };
   el.ondblclick = (e) => {
     let r = el.getBoundingClientRect(),
@@ -130,7 +142,9 @@ function bind(v, i) {
     )[0];
     if (hit) {
       v.t.copy(hit.point);
-      zoom(0.62);
+      camera.position.lerp(v.t, 0.38);
+      camera.lookAt(v.t);
+      update(i);
     }
   };
 }
@@ -244,7 +258,7 @@ async function init() {
     const s = new THREE.Scene(),
       r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }),
       cam = new THREE.PerspectiveCamera(53, 1, 1.5, 65000);
-    r.setPixelRatio(Math.min(devicePixelRatio, 2));
+    r.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     r.setClearColor(0xe9edf2);
     cam.up.set(0, 0, 1);
     panels[i].append(r.domElement);

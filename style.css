@@ -348,3 +348,11 @@ header h1:before {
   .tag { padding:4px 7px }
   footer {font-size:10px}
 }
+
+.touch-help { display: none; }
+@media (pointer: coarse) {
+  body:not(.remote) footer { flex-wrap: wrap; row-gap: 5px; }
+  body:not(.remote) .touch-help { display: block; width: 100%; font-size: 11px; }
+  #help { display: none; }
+  canvas { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+}
