@@ -30,17 +30,44 @@ const delta = (a, b) =>
       ['x', 'y', 'z'].map((l) => Math.abs(a[k][l] - b[k][l])),
     ),
   );
+// The SKP is in project coordinates. The IFC uses local metres in the viewer.
+function convertCamera(camera, toLocal) {
+  const origin = xyz([0, 0, 0]);
+  const angle = (toLocal ? 1 : -1) * Math.PI / 8;
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  function convert(point, direction = false) {
+    if (!point) return point;
+    const shift = direction ? { x: 0, y: 0, z: 0 } : origin;
+    const x = toLocal ? point.x - shift.x : point.x;
+    const y = toLocal ? point.y - shift.y : point.y;
+    return {
+      x: cos * x - sin * y + (toLocal ? 0 : shift.x),
+      y: sin * x + cos * y + (toLocal ? 0 : shift.y),
+      z: point.z + (toLocal ? -shift.z : shift.z),
+    };
+  }
+  return {
+    ...camOnly(camera),
+    position: convert(camera.position),
+    lookAt: convert(camera.lookAt),
+    upDirection: convert(camera.upDirection, true),
+  };
+}
+async function projectCameras() {
+  const cameras = await Promise.all(apis.map((api) => api.viewer.getCamera()));
+  return [cameras[0], convertCamera(cameras[1], false)];
+}
 async function both(n) {
   ready = false;
   waiting = null;
   let cam = camFor(n);
-  await Promise.all(apis.map((a) => a.viewer.setCamera(cam, { animationTime: 0 })));
+  await Promise.all(apis.map((a, i) => a.viewer.setCamera(i === 1 ? convertCamera(cam, true) : cam, { animationTime: 0 })));
   await sleep(1500);
-  let cs = await Promise.all(apis.map((a) => a.viewer.getCamera()));
+  let cs = await projectCameras();
   if (cs.some((c) => delta(cs[0], c) > 0.002) || Math.abs(cs[0].position.z - cam.position.z) > 0.02) {
-    await Promise.all(apis.map((a) => a.viewer.setCamera(cam, { animationTime: 1 })));
+    await Promise.all(apis.map((a, i) => a.viewer.setCamera(i === 1 ? convertCamera(cam, true) : cam, { animationTime: 1 })));
     await sleep(1800);
-    cs = await Promise.all(apis.map((a) => a.viewer.getCamera()));
+    cs = await projectCameras();
   }
   if (cs.some((c) => delta(cs[0], c) > 0.002)) throw Error('camera mismatch');
   ready = true;
@@ -79,7 +106,7 @@ async function send(i, cam) {
       const [src, c] = waiting;
       waiting = null;
       await Promise.all(apis.map((api, index) => {
-        if (index !== src) return api.viewer.setCamera(camOnly(c), { animationTime: 1 });
+        if (index !== src) return api.viewer.setCamera(convertCamera(c, index === 1), { animationTime: 1 });
       }));
     }
   } catch (e) {
@@ -187,7 +214,7 @@ async function connectTC() {
     $('#reset').style.display = 'inline-block';
     $('#reset').textContent = '전실 정면';
     $('#reset').onclick = () => both(0).catch(() => say('정렬 실패'));
-    let last = await Promise.all(apis.map((a) => a.viewer.getCamera())),
+    let last = await projectCameras(),
       checking = false;
     const change = (a, b) =>
       delta(a, b) > 0.00001 ||
@@ -198,13 +225,13 @@ async function connectTC() {
       if (!ready || !sync || checking || busy) return;
       checking = true;
       try {
-        const cs = await Promise.all(apis.map((a) => a.viewer.getCamera()));
+        const cs = await projectCameras();
         if (ready && sync && !busy && cs.some((c) => change(cs[0], c))) {
           const moves = cs.map((c, i) => change(c, last[i]));
           const hover = frames.findIndex((f) => f.matches(':hover'));
           if (hover >= 0) active = hover;
           else if (moves.filter(Boolean).length === 1) active = moves.indexOf(true);
-          await send(active, cs[active]);
+          await send(active, active === 1 ? convertCamera(cs[active], true) : cs[active]);
         }
         last = cs;
       } catch {
