@@ -1,0 +1,23 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>6F · 4분할 비교 Rev41</title><style>body{margin:0;display:grid;place-content:center;min-height:100dvh;background:#112f45;color:#fcfdff;font:16px 'Malgun Gothic',sans-serif}main{width:min(84vw,450px)}h1{font-size:26px}progress{width:100%;accent-color:#70ddca}p{line-height:1.7;color:#cee1ed}</style><main><h1>캐노피 4분할 비교　Rev41</h1><progress max="20" value="0"></progress><p>비교 화면을 준비하고 있습니다.</p></main><script>
+(async()=>{
+const label=document.querySelector("p"),bar=document.querySelector("progress")
+try{
+
+const size=14351897,parts=new Array(20);let next=0
+async function load(){while(next<parts.length){
+const i=next++,path='part-'+String(i).padStart(2,'0')+'.bin'
+for(let tr=0;tr<3;tr++){try{
+ const response=await fetch(path,{cache:tr?'reload':'default'})
+ if(!response.ok)throw Error('fetch')
+ const data=await response.arrayBuffer()
+ if(data.byteLength!==Math.min(735000,size-i*735000))throw Error('size')
+ parts[i]=data;bar.value++;label.textContent='모델 불러오는 중　'+Math.round(100*bar.value/parts.length)+'%';break
+ }catch(e){if(tr===2)throw e;await new Promise(r=>setTimeout(r,700))}}
+}}
+await Promise.all(Array.from({length:5},load))
+const bytes=new Uint8Array(await new Blob(parts).arrayBuffer())
+const zipped=bytes
+const html=await new Response(new Blob([zipped]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
+document.open();document.write(html);document.close()
+}catch(e){bar.hidden=true;label.textContent='화면을 열 수 없습니다. 인터넷 연결을 확인하고 새로고침해 주세요.'}
+})()</script></html>
