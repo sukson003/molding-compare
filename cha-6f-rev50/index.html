@@ -13,7 +13,7 @@
 <div id="loading">세 안의 패널 형상을 불러오는 중입니다.</div><section class="panes" id="panes"></section>
 <div class="hint">세 화면 동시 조작　·　드래그 회전　/　휠·두 손가락 확대　/　우클릭 드래그 이동　/　패널 선택 시 다른 안의 가까운 위치도 표시합니다.　<span class="note">빨강은 오려붙임 검토 후보이며 추가 메지는 없습니다.</span></div>
 <section class="list"><div class="tools"><h2>패널별 치수와 물량</h2><span id="result"></span><select id="plan" aria-label="분할안"><option value="1">1안</option><option value="2">2안</option><option value="3">3안</option></select><input type="search" id="search" aria-label="패널 검색" placeholder="패널 ID 검색"><button id="clear">선택 해제</button><button id="save">목록 CSV</button></div><div class="scroll"><table><thead><tr><th>패널 ID</th><th>구분</th><th>가공 분류</th><th>전개 폭 × 길이</th><th>재단 폭 × 길이</th><th>순면적 ㎡</th><th>원판</th><th>가공 확인</th></tr></thead><tbody id="body"></tbody></table></div></section>
-<details><summary>분류 방법과 견적 전 확인 사항</summary><p>직판은 평면 절단과 통상 절곡, 2D 곡판은 주로 한 방향 휨, 3D 비정형은 복합 경사 또는 곡선 날개가 겹치는 구간입니다. 평면 타공과 내측 곡선 재단만으로 3D로 분류하지 않았습니다. 형상 분류 기준과 수치는 발주서에 기재했습니다.</p><p>하부판은 평면 상하 방향으로 결을 통일합니다. 각 안 단변 끝판 4개는 원판 폭 방향 헤어라인 가공 조건입니다. 3D는 부분 재단·접합 및 성형 협의 대상이며 실제 분할, 용접 위치, 가공 조각 수는 목업 후 확정합니다. 전개 치수는 외접 사각형 기준입니다. 직선부와 코너는 판을 추가로 쪼개지 않았습니다.</p><p>1안은 현행 모델, 2안은 장변 1,200 · 단변 1,500, 3안은 장변 메지 20줄 이동 및 코너 2분할입니다. 후보별 면적은 개별 대안입니다. 모듈 간 메지 5 mm, 메지 양끝 추가 절곡 0 mm를 적용했습니다.</p></details>
+<details><summary>분류 방법과 견적 전 확인 사항</summary><p>직판은 평면 절단과 통상 절곡, 2D 곡판은 주로 한 방향 휨, 3D 비정형은 복합 경사 또는 곡선 날개가 겹치는 구간입니다. 평면 타공과 내측 곡선 재단만으로 3D로 분류하지 않았습니다. 형상 분류 기준과 수치는 발주서에 기재했습니다.</p><p>하부판은 평면 상하 방향으로 결을 통일합니다. 각 안 단변 끝판 4개는 원판 폭 방향 헤어라인 가공 조건입니다. 3D는 부분 재단·접합 및 성형 협의 대상이며 실제 분할, 용접 위치, 가공 조각 수는 목업 후 확정합니다. 전개 치수는 외접 사각형 기준입니다. ‘전개 재확인’은 Rev49의 추정 순면적이 재단 면적보다 큰 하부판입니다. 제작 전 물끊기 절곡과 실측 치수를 재검토해 주세요. 직선부와 코너는 판을 추가로 쪼개지 않았습니다.</p><p>1안은 현행 모델, 2안은 장변 1,200 · 단변 1,500, 3안은 장변 메지 20줄 이동 및 코너 2분할입니다. 후보별 면적은 개별 대안입니다. 모듈 간 메지 5 mm, 메지 양끝 추가 절곡 0 mm를 적용했습니다.</p></details>
 <footer>국보디자인　DX사업본부　　　2026.12.30　　　SUS 외장 패널 전용 모델　·　골조 및 바탕재는 표시하지 않습니다.</footer></main>
 <script>
 "use strict";
@@ -101,12 +101,12 @@ function showOne(i){solo=i===solo?-1:i;$('panes').classList.toggle('only',solo>=
 function info(){
  lists.forEach((a,j)=>{
   let r=sel[j],v=a.filter(shown)
-  $('read'+j).innerHTML=r?'<div class="row"><b>'+r.id+'　'+lbl(r)+'</b><button class="focus" onclick="choose(sel['+j+'],true)">확대 ↗</button></div><div><strong>'+dim(r.w,r.l)+'</strong> mm　·　'+r.net.toFixed(3)+' ㎡</div><div class="meta">'+r.why+(r.custom?'　·　폭 방향 결':'')+'</div>':'<div class="row"><span><strong>'+v.length+'</strong>개　 '+sum(v)+' ㎡</span><small>표시 중 · SUS 순면적</small></div><div class="choice">'+cats.map((c,k)=>'<button onclick="filter('+k+')"><i style="background:'+colors[k]+'"></i>'+c+' '+v.filter(r=>r.kind===k).length+'</button>').join('')+'</div>'
+  $('read'+j).innerHTML=r?'<div class="row"><b>'+r.id+'　'+lbl(r)+'</b><button class="focus" onclick="choose(sel['+j+'],true)">확대 ↗</button></div><div><strong>'+dim(r.w,r.l)+'</strong> mm　·　'+r.net.toFixed(3)+' ㎡</div><div class="meta">'+(r.net>r.u*r.v/1e6?'[전개 재확인] ':'')+r.why+(r.custom?'　·　폭 방향 결':'')+'</div>':'<div class="row"><span><strong>'+v.length+'</strong>개　 '+sum(v)+' ㎡</span><small>표시 중 · SUS 순면적</small></div><div class="choice">'+cats.map((c,k)=>'<button onclick="filter('+k+')"><i style="background:'+colors[k]+'"></i>'+c+' '+v.filter(r=>r.kind===k).length+'</button>').join('')+'</div>'
  })
 }
 function clearPick(){sel=[null,null,null];info();table();redraw()}
 function filter(n){cat=n;document.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',+b.dataset.f===n));clearPick()}
-function cells(r){return [r.id,r.typ==='M1'?'측판·날개':'하부판',cats[r.kind],dim(r.w,r.l),dim(r.u,r.v),r.net.toFixed(3),r.sheet,r.why+(r.custom?' · 폭 방향 결':'')]}
+function cells(r){return [r.id,r.typ==='M1'?'측판·날개':'하부판',cats[r.kind],dim(r.w,r.l),dim(r.u,r.v),r.net.toFixed(3),r.sheet,(r.net>r.u*r.v/1e6?'[전개 재확인] ':'')+r.why+(r.custom?' · 폭 방향 결':'')]}
 function table(){
  let query=$('search').value.toUpperCase().trim()
  results=lists[+$('plan').value-1].filter(r=>shown(r)&&r.id.includes(query))
